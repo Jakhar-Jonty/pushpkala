@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { cookies } from "next/headers"
+import { isAuthenticated } from "@/lib/auth"
 
 // Mock database - replace with actual database
 const commissions = [
@@ -16,12 +16,6 @@ const commissions = [
     createdAt: "2024-01-10",
   },
 ]
-
-async function isAuthenticated() {
-  const cookieStore = await cookies()
-  const token = cookieStore.get("admin_token")
-  return token?.value === "authenticated"
-}
 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {

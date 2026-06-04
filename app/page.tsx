@@ -4,6 +4,9 @@ import { AboutSnippet } from "@/components/about-snippet"
 import { ContactCTA } from "@/components/contact-cta"
 import { getSiteSettings } from "@/lib/settings"
 
+// Settings are admin-editable; render fresh so updated content/images show immediately.
+export const dynamic = "force-dynamic"
+
 const BASE_URL = "https://pushpkala.vercel.app"
 
 export default async function HomePage() {

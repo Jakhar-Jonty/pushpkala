@@ -1,14 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { cookies } from "next/headers"
 import dbConnect from "@/lib/dbConnect"
 import Artwork from "@/lib/models/Artwork"
 import mongoose from "mongoose"
-
-async function isAuthenticated() {
-  const cookieStore = await cookies()
-  const token = cookieStore.get("admin_token")
-  return token?.value === "authenticated"
-}
+import { isAuthenticated } from "@/lib/auth"
+import { destroyByUrl } from "@/lib/cloudinary"
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -57,6 +52,15 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         .replace(/(^-|-$)/g, "")
     }
 
+    // If the image is being replaced, delete the old one from Cloudinary
+    if (data.image) {
+      const existing = await Artwork.findById(id).select("image").lean()
+      const oldImage = (existing as { image?: string } | null)?.image
+      if (oldImage && oldImage !== data.image) {
+        await destroyByUrl(oldImage)
+      }
+    }
+
     const artwork = await Artwork.findByIdAndUpdate(id, data, { new: true, runValidators: true }).lean()
 
     if (!artwork) {
@@ -87,6 +91,9 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     if (!artwork) {
       return NextResponse.json({ error: "Artwork not found" }, { status: 404 })
     }
+
+    // Remove the associated image from Cloudinary
+    await destroyByUrl(artwork.image)
 
     return NextResponse.json({ success: true })
   } catch (error) {

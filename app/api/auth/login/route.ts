@@ -3,6 +3,7 @@ import { cookies } from "next/headers"
 import bcrypt from "bcryptjs"
 import dbConnect from "@/lib/dbConnect"
 import Admin from "@/lib/models/Admin"
+import { createToken, ADMIN_COOKIE, ADMIN_COOKIE_MAX_AGE } from "@/lib/auth"
 
 export async function POST(request: NextRequest) {
   try {
@@ -11,7 +12,7 @@ export async function POST(request: NextRequest) {
     await dbConnect()
 
     const admin = await Admin.findOne({ email })
-    
+
     if (!admin) {
       return NextResponse.json({ error: "Invalid credentials" }, { status: 401 })
     }
@@ -19,14 +20,16 @@ export async function POST(request: NextRequest) {
     const isMatch = await bcrypt.compare(password, admin.password)
 
     if (isMatch) {
+      const token = createToken({ sub: admin._id.toString(), email: admin.email })
       const cookieStore = await cookies()
 
-      // Set secure HTTP-only cookie
-      cookieStore.set("admin_token", "authenticated", {
+      // Set secure HTTP-only signed token cookie
+      cookieStore.set(ADMIN_COOKIE, token, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "strict",
-        maxAge: 60 * 60 * 24 * 7, // 7 days
+        path: "/",
+        maxAge: ADMIN_COOKIE_MAX_AGE,
       })
 
       return NextResponse.json({ success: true })

@@ -3,6 +3,9 @@ import type { Metadata } from "next"
 import { Paintbrush, Palette, Droplets, PenTool, Monitor } from "lucide-react"
 import { getSiteSettings } from "@/lib/settings"
 
+// Settings are admin-editable; render fresh so updated content/images show immediately.
+export const dynamic = "force-dynamic"
+
 export const metadata: Metadata = {
   title: "About Pushpa - PushpKala.art",
   description: "Learn about Pushpa's artistic journey, philosophy, and the inspiration behind her beautiful artworks.",

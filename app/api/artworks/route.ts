@@ -1,13 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { cookies } from "next/headers"
 import dbConnect from "@/lib/dbConnect"
 import Artwork from "@/lib/models/Artwork"
-
-async function isAuthenticated() {
-  const cookieStore = await cookies()
-  const token = cookieStore.get("admin_token")
-  return token?.value === "authenticated"
-}
+import { isAuthenticated } from "@/lib/auth"
 
 export async function GET(request: NextRequest) {
   try {

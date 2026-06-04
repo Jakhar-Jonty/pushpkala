@@ -1,13 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { cookies } from "next/headers"
 import dbConnect from "@/lib/dbConnect"
 import SiteSettings from "@/lib/models/SiteSettings"
-
-async function isAuthenticated() {
-  const cookieStore = await cookies()
-  const token = cookieStore.get("admin_token")
-  return token?.value === "authenticated"
-}
+import { isAuthenticated } from "@/lib/auth"
+import { destroyByUrl } from "@/lib/cloudinary"
 
 // GET /api/settings - Fetch the current settings, create defaults if none exist
 export async function GET() {
@@ -41,14 +36,22 @@ export async function PATCH(request: NextRequest) {
 
     // Find the single settings document or create it
     let settings = await SiteSettings.findOne()
-    
+
     if (!settings) {
       settings = new SiteSettings(updates)
     } else {
+      // Delete old Cloudinary images that are being replaced (avoid orphans)
+      for (const field of ["artistPhotoHome", "artistPhotoAbout"] as const) {
+        const oldUrl = settings.get(field)
+        const newUrl = updates[field]
+        if (oldUrl && newUrl && oldUrl !== newUrl) {
+          await destroyByUrl(oldUrl)
+        }
+      }
       // Update fields
       Object.assign(settings, updates)
     }
-    
+
     await settings.save()
 
     return NextResponse.json({ success: true, settings })

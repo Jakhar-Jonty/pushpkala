@@ -1,18 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { cookies } from "next/headers"
-import { v2 as cloudinary, UploadApiResponse } from "cloudinary"
-
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-})
-
-async function isAuthenticated() {
-  const cookieStore = await cookies()
-  const token = cookieStore.get("admin_token")
-  return token?.value === "authenticated"
-}
+import { UploadApiResponse } from "cloudinary"
+import { cloudinary } from "@/lib/cloudinary"
+import { isAuthenticated } from "@/lib/auth"
 
 export async function POST(request: NextRequest) {
   try {
